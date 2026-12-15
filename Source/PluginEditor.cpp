@@ -846,10 +846,26 @@ ChopEditor::ChopEditor (ChopProcessor& p)
     setBank (proc.uiBank);
     layout();
 
+    // Keep the window on screen. The design is W x H (1640 x 820); a fixed 0.8 scale is 1312 px
+    // wide and overflows displays like 1280 x 1024. Fit the start size and the maximum size to
+    // the usable desktop area (minus room for the host's title bar, borders and taskbar).
+    float maxScale = 1.5f, startScale = 0.8f;
+    {
+        Rectangle<int> area (0, 0, 1280, 1024);   // fallback if the host reports no display
+        if (auto* d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            area = d->userArea;
+        const float fit = jmin ((float) area.getWidth()  * 0.92f / (float) W,
+                                (float) area.getHeight() * 0.85f / (float) H);
+        maxScale   = jlimit (0.3f, 1.5f, fit);
+        startScale = jmin (0.8f, maxScale);
+    }
+    const float minScale = jmin (0.5f, maxScale);
+
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio ((double) W / (double) H);
-    setResizeLimits (W / 2, H / 2, W * 3 / 2, H * 3 / 2);
-    setSize (roundToInt (W * 0.8f), roundToInt (H * 0.8f));
+    setResizeLimits (roundToInt (W * minScale), roundToInt (H * minScale),
+                     roundToInt (W * maxScale), roundToInt (H * maxScale));
+    setSize (roundToInt (W * startScale), roundToInt (H * startScale));
     refreshAll();
     updateSnapButton();
     startTimerHz (30);
